@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>TANK-OS</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Teko:wght@400;600;700&display=swap');
+
+  :root {
+    --bg: #0a0c0e;
+    --panel: #111418;
+    --border: #1e2530;
+    --accent: #ff6a00;
+    --accent2: #00d4ff;
+    --danger: #ff1744;
+    --success: #00e676;
+    --text: #c8d6e5;
+    --dim: #4a5568;
+    --track: #0d1117;
+    --glow:  rgba(255,106,0,0.35);
+    --glow2: rgba(0,212,255,0.35);
+  }
+
+  * {
+    box-sizing: border-box; margin: 0; padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+    user-select: none;
+  }
+
+  body {
+    background: var(--bg);
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text);
+    height: 100dvh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-image:
+      linear-gradient(rgba(255,106,0,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,106,0,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ─── SLIM HEADER ─── */
+  #header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    font-family: 'Teko', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 5px;
+    color: var(--accent);
+    text-shadow: 0 0 14px var(--glow);
+  }
+  .logo span { color: var(--accent2); }
+
+  /* ─── MAIN AREA ─── */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    overflow: hidden;
+    position: relative;
+    min-height: 0;
+  }
+
+  /* ─── CORNER BUTTONS ─── */
+  .corner-btn {
+    position: absolute;
+    top: 0;
+    z-index: 50;
+    width: 90px;
+    height: 78px;
+    background: none;
+    border: none;
+    padding: 6px;
+    cursor: pointer;
+  }
+
+  .corner-btn-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: transform 0.1s;
+  }
+
+  .corner-btn:active .corner-btn-inner { transform: scale(0.92); }
+
+  /* Invert — top left */
+  #invertBtn { left: 0; }
+
+  #invertBtn .corner-btn-inner {
+    background: var(--track);
+    border: 1.5px solid var(--border);
+  }
+
+  #invertBtn.active .corner-btn-inner {
+    background: rgba(255,23,68,0.12);
+    border-color: var(--danger);
+    box-shadow: 0 0 18px rgba(255,23,68,0.4);
+  }
+
+  .invert-icon  { font-size: 22px; color: var(--dim); transition: color 0.15s; }
+  .invert-label { font-family: 'Teko', sans-serif; font-size: 12px; letter-spacing: 2px; color: var(--dim); transition: color 0.15s; }
+  .invert-sub   { font-size: 9px; letter-spacing: 1px; color: var(--dim); transition: color 0.15s; }
+
+  #invertBtn.active .invert-icon,
+  #invertBtn.active .invert-label,
+  #invertBtn.active .invert-sub  { color: var(--danger); }
+
+  /* Mode — top right */
+  #modeBtn { right: 0; }
+
+  #modeBtn .corner-btn-inner {
+    background: var(--track);
+    border: 1.5px solid var(--border);
+  }
+
+  #modeBtn.tank .corner-btn-inner {
+    background: rgba(255,106,0,0.1);
+    border-color: var(--accent);
+    box-shadow: 0 0 18px var(--glow);
+  }
+
+  #modeBtn.steer .corner-btn-inner {
+    background: rgba(0,212,255,0.1);
+    border-color: var(--accent2);
+    box-shadow: 0 0 18px var(--glow2);
+  }
+
+  .mode-icon  { font-size: 20px; line-height: 1; }
+  .mode-label { font-family: 'Teko', sans-serif; font-size: 14px; letter-spacing: 3px; line-height: 1; }
+  .mode-sub   { font-size: 8px; letter-spacing: 1px; color: var(--dim); }
+
+  #modeBtn.tank  .mode-icon,
+  #modeBtn.tank  .mode-label  { color: var(--accent); }
+  #modeBtn.steer .mode-icon,
+  #modeBtn.steer .mode-label  { color: var(--accent2); }
+
+  /* ─── CONTROL PANELS ─── */
+  .ctrl-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* push down past corner buttons */
+    padding: 86px 8px 8px;
+    gap: 8px;
+    position: relative;
+  }
+
+  .ctrl-panel:first-child { border-right: 1px solid var(--border); }
+
+  .panel-label {
+    font-family: 'Teko', sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--dim);
+    text-align: center;
+  }
+
+  /* ─── VERTICAL SLIDER ─── */
+  .v-slider-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .v-slider-track {
+    width: 58px;
+    flex: 1;
+    max-height: 260px;
+    background: var(--track);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    position: relative;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .v-slider-track::after {
+    content: '';
+    position: absolute;
+    left: 10%; right: 10%;
+    top: 50%; height: 1px;
+    background: var(--border);
+  }
+
+  .v-slider-fill { position: absolute; left: 0; right: 0; background: linear-gradient(180deg, var(--accent), rgba(255,106,0,0.35)); }
+  .v-slider-fill.negative { background: linear-gradient(0deg, var(--accent2), rgba(0,212,255,0.35)); }
+
+  .v-slider-thumb {
+    position: absolute;
+    left: 50%; transform: translate(-50%, -50%);
+    width: 52px; height: 14px;
+    background: var(--accent);
+    border-radius: 3px;
+    box-shadow: 0 0 14px var(--glow), 0 2px 4px rgba(0,0,0,0.5);
+    z-index: 2;
+  }
+  .v-slider-thumb.negative { background: var(--accent2); box-shadow: 0 0 14px var(--glow2), 0 2px 4px rgba(0,0,0,0.5); }
+
+  .v-val { font-size: 20px; font-family: 'Teko', sans-serif; letter-spacing: 2px; min-width: 62px; text-align: center; color: var(--accent); }
+  .v-val.negative { color: var(--accent2); }
+
+  /* ─── JOYSTICK ─── */
+  .joystick-wrap {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    flex: 1; justify-content: center;
+  }
+
+  .joystick-arena {
+    position: relative; border-radius: 50%;
+    background: var(--track); border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .joystick-arena::before {
+    content: ''; position: absolute; inset: 0; border-radius: 50%;
+    background: radial-gradient(circle, transparent 40%, rgba(0,212,255,0.04) 100%);
+  }
+  .joystick-arena::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(var(--border) 1px, transparent 1px) center / 100% 50%,
+                linear-gradient(90deg, var(--border) 1px, transparent 1px) center / 50% 100%;
+    border-radius: 50%;
+  }
+
+  .joystick-deadzone {
+    position: absolute; border-radius: 50%;
+    border: 1px dashed rgba(0,212,255,0.22);
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    pointer-events: none; z-index: 1;
+  }
+
+  .joystick-knob {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, var(--accent2), #005f88);
+    box-shadow: 0 0 18px var(--glow2), 0 4px 8px rgba(0,0,0,0.6);
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    z-index: 2; cursor: grab;
+  }
+  .joystick-knob::after {
+    content: ''; width: 35%; height: 35%; border-radius: 50%;
+    background: rgba(255,255,255,0.22);
+    position: absolute; top: 20%; left: 20%;
+  }
+
+  .js-vals { font-family: 'Teko', sans-serif; font-size: 18px; letter-spacing: 1px; color: var(--accent2); }
+
+  /* ─── BOTTOM BAR ─── */
+  #bottomBar {
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  /* Motor readout */
+  #motorReadout {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 16px 5px;
+    border-bottom: 1px solid var(--border);
+    gap: 0;
+  }
+
+  .motor-block {
+    display: flex; align-items: baseline; gap: 5px;
+    flex: 1; justify-content: center;
+  }
+  .motor-block:first-child { justify-content: flex-end; padding-right: 14px; }
+  .motor-block:last-child  { justify-content: flex-start; padding-left: 14px; }
+
+  .motor-letter { font-family: 'Teko', sans-serif; font-size: 11px; letter-spacing: 2px; color: var(--dim); }
+
+  .motor-num {
+    font-family: 'Teko', sans-serif;
+    font-size: 30px; line-height: 1;
+    letter-spacing: 1px;
+    min-width: 72px; text-align: center;
+    transition: color 0.08s, text-shadow 0.08s;
+  }
+  .motor-num.pos  { color: var(--accent);  text-shadow: 0 0 12px var(--glow); }
+  .motor-num.neg  { color: var(--accent2); text-shadow: 0 0 12px var(--glow2); }
+  .motor-num.zero { color: var(--dim); text-shadow: none; }
+
+  .motor-divider {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px; color: var(--border);
+    padding: 0 10px; letter-spacing: 1px;
+  }
+
+  /* Fan slider */
+  #fanWrap { padding: 6px 12px 8px; }
+
+  .fan-header {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 5px;
+  }
+  .fan-label { font-family: 'Teko', sans-serif; font-size: 12px; letter-spacing: 3px; color: var(--dim); }
+  #fanVal    { font-family: 'Teko', sans-serif; font-size: 15px; color: var(--success); letter-spacing: 2px; }
+
+  .h-slider-track {
+    width: 100%; height: 34px;
+    background: var(--track); border: 1px solid var(--border);
+    border-radius: 4px; position: relative; cursor: pointer; overflow: hidden;
+  }
+  .h-slider-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg, rgba(0,230,118,0.25), var(--success));
+    border-radius: 4px; width: 0%;
+  }
+  .h-slider-thumb {
+    position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 14px; height: 28px;
+    background: var(--success); border-radius: 3px;
+    box-shadow: 0 0 12px rgba(0,230,118,0.5);
+    left: 0%; z-index: 2;
+  }
+
+  /* ─── MODE VISIBILITY ─── */
+  .mode-tank  .steer-only { display: none !important; }
+  .mode-steer .tank-only  { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div class="logo">TANK<span>-OS</span></div>
+</div>
+
+<div id="main" class="mode-tank">
+
+  <!-- TOP LEFT: INVERT -->
+  <button id="invertBtn" class="corner-btn">
+    <div class="corner-btn-inner">
+      <div class="invert-icon">⇅</div>
+      <div class="invert-label">INVERT</div>
+      <div class="invert-sub" id="invertStatus">OFF</div>
+    </div>
+  </button>
+
+  <!-- TOP RIGHT: MODE -->
+  <button id="modeBtn" class="corner-btn tank">
+    <div class="corner-btn-inner">
+      <div class="mode-icon">🎮</div>
+      <div class="mode-label" id="modeLabelText">TANK</div>
+      <div class="mode-sub">TAP TO SWITCH</div>
+    </div>
+  </button>
+
+  <!-- LEFT PANEL -->
+  <div class="ctrl-panel">
+
+    <div class="panel-label tank-only">LEFT MOTOR</div>
+    <div class="v-slider-wrap tank-only">
+      <div class="v-val" id="leftVal">0</div>
+      <div class="v-slider-track" id="leftTrack">
+        <div class="v-slider-fill" id="leftFill"></div>
+        <div class="v-slider-thumb" id="leftThumb"></div>
+      </div>
+    </div>
+
+    <div class="panel-label steer-only">THROTTLE</div>
+    <div class="v-slider-wrap steer-only">
+      <div class="v-val" id="throttleVal">0</div>
+      <div class="v-slider-track" id="throttleTrack">
+        <div class="v-slider-fill" id="throttleFill"></div>
+        <div class="v-slider-thumb" id="throttleThumb"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="ctrl-panel">
+
+    <div class="panel-label tank-only">RIGHT MOTOR</div>
+    <div class="v-slider-wrap tank-only">
+      <div class="v-val" id="rightVal">0</div>
+      <div class="v-slider-track" id="rightTrack">
+        <div class="v-slider-fill" id="rightFill"></div>
+        <div class="v-slider-thumb" id="rightThumb"></div>
+      </div>
+    </div>
+
+    <div class="joystick-wrap steer-only">
+      <div class="panel-label">STEER</div>
+      <div class="joystick-arena" id="steerArena">
+        <div class="joystick-deadzone" id="steerDeadzone"></div>
+        <div class="joystick-knob" id="steerKnob"></div>
+      </div>
+      <div class="js-vals"><span id="steerX">X: +0</span></div>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottomBar">
+
+  <div id="motorReadout">
+    <div class="motor-block">
+      <div class="motor-letter">L</div>
+      <div class="motor-num zero" id="outL">+0</div>
+    </div>
+    <div class="motor-divider">◆ MOTORS ◆</div>
+    <div class="motor-block">
+      <div class="motor-num zero" id="outR">+0</div>
+      <div class="motor-letter">R</div>
+    </div>
+  </div>
+
+  <div id="fanWrap">
+    <div class="fan-header">
+      <div class="fan-label">⚙ FAN THROTTLE</div>
+      <div id="fanVal">0%</div>
+    </div>
+    <div class="h-slider-track" id="fanTrack">
+      <div class="h-slider-fill" id="fanFill"></div>
+      <div class="h-slider-thumb" id="fanThumb"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const state = { mode: 'tank', inverted: false, left: 0, right: 0, throttle: 0, steerX: 0, fan: 0 };
+const touchMap = {}, springs = {};
+
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const lerp  = (a, b, t)   => a + (b - a) * t;
+
+// ── INVERT ─────────────────────────────────────────────────────────────────
+const invertBtn    = document.getElementById('invertBtn');
+const invertStatus = document.getElementById('invertStatus');
+
+invertBtn.addEventListener('click', () => {
+  state.inverted = !state.inverted;
+  invertBtn.classList.toggle('active', state.inverted);
+  invertStatus.textContent = state.inverted ? 'ON' : 'OFF';
+  updateTelemetry();
+});
+
+// ── MODE ───────────────────────────────────────────────────────────────────
+const modeBtn       = document.getElementById('modeBtn');
+const modeLabelText = document.getElementById('modeLabelText');
+
+modeBtn.addEventListener('click', () => {
+  state.mode = state.mode === 'tank' ? 'steer' : 'tank';
+  modeBtn.className = `corner-btn ${state.mode}`;
+  modeLabelText.textContent = state.mode === 'tank' ? 'TANK' : 'STEER';
+  document.getElementById('main').className = `mode-${state.mode}`;
+  springBack('left'); springBack('right'); springBack('throttle');
+  steerKnobReturn();
+  updateTelemetry();
+});
+
+// ── VERTICAL SLIDER ────────────────────────────────────────────────────────
+function setupVSlider(trackId, thumbId, fillId, valId, stateKey, doSpring) {
+  const track = document.getElementById(trackId);
+  const thumb = document.getElementById(thumbId);
+  const fill  = document.getElementById(fillId);
+  const label = document.getElementById(valId);
+  let activeTouchId = null;
+
+  function getVal(clientY) {
+    const rect = track.getBoundingClientRect();
+    return Math.round((1 - clamp(clientY - rect.top, 0, rect.height) / rect.height) * 200 - 100);
+  }
+
+  function render(val) {
+    thumb.style.top = ((100 - val) / 2) + '%';
+    if (val >= 0) {
+      const h = val / 2;
+      fill.style.top = (50 - h) + '%'; fill.style.height = h + '%';
+      fill.className = 'v-slider-fill'; thumb.className = 'v-slider-thumb'; label.className = 'v-val';
+    } else {
+      const h = (-val) / 2;
+      fill.style.top = '50%'; fill.style.height = h + '%';
+      fill.className = 'v-slider-fill negative'; thumb.className = 'v-slider-thumb negative'; label.className = 'v-val negative';
+    }
+    label.textContent = (val >= 0 ? '+' : '') + val;
+  }
+
+  function setValue(val) { state[stateKey] = val; render(val); updateTelemetry(); }
+
+  function handleStart(id, clientY) {
+    if (activeTouchId !== null) return;
+    activeTouchId = id; touchMap[id] = stateKey;
+    cancelSpring(stateKey); setValue(getVal(clientY));
+  }
+  function handleEnd() { activeTouchId = null; if (doSpring) springBack(stateKey); }
+
+  track.addEventListener('touchstart', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) handleStart(t.identifier, t.clientY);
+  }, { passive: false });
+
+  document.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches)
+      if (t.identifier === activeTouchId && touchMap[t.identifier] === stateKey)
+        setValue(getVal(t.clientY));
+  }, { passive: false });
+
+  document.addEventListener('touchend', e => {
+    for (const t of e.changedTouches)
+      if (t.identifier === activeTouchId) { delete touchMap[t.identifier]; handleEnd(); }
+  });
+
+  track.addEventListener('mousedown', e => {
+    handleStart('mouse', e.clientY);
+    const mm = ev => { if (touchMap['mouse'] === stateKey) setValue(getVal(ev.clientY)); };
+    const mu = () => { delete touchMap['mouse']; handleEnd(); document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); };
+    document.addEventListener('mousemove', mm);
+    document.addEventListener('mouseup', mu);
+  });
+
+  render(0);
+  return { render };
+}
+
+function springBack(key) {
+  cancelSpring(key);
+  let val = state[key];
+  const renderMap = { left: leftCtrl, right: rightCtrl, throttle: throttleCtrl };
+  function step() {
+    val = lerp(val, 0, 0.18);
+    if (Math.abs(val) < 0.5) val = 0;
+    state[key] = Math.round(val);
+    renderMap[key]?.render(state[key]);
+    updateTelemetry();
+    if (val !== 0) springs[key] = requestAnimationFrame(step);
+  }
+  springs[key] = requestAnimationFrame(step);
+}
+function cancelSpring(key) { if (springs[key]) { cancelAnimationFrame(springs[key]); delete springs[key]; } }
+
+const leftCtrl     = setupVSlider('leftTrack',     'leftThumb',     'leftFill',     'leftVal',     'left',     true);
+const rightCtrl    = setupVSlider('rightTrack',    'rightThumb',    'rightFill',    'rightVal',    'right',    true);
+const throttleCtrl = setupVSlider('throttleTrack', 'throttleThumb', 'throttleFill', 'throttleVal', 'throttle', true);
+
+// ── FAN SLIDER ─────────────────────────────────────────────────────────────
+(function () {
+  const track = document.getElementById('fanTrack');
+  const thumb = document.getElementById('fanThumb');
+  const fill  = document.getElementById('fanFill');
+  const label = document.getElementById('fanVal');
+  let active  = null;
+
+  function getVal(clientX) {
+    const rect = track.getBoundingClientRect();
+    return clamp(Math.round((clientX - rect.left) / rect.width * 100), 0, 100);
+  }
+  function render(val) { thumb.style.left = val + '%'; fill.style.width = val + '%'; label.textContent = val + '%'; }
+  function setValue(val) { state.fan = val; render(val); updateTelemetry(); }
+
+  track.addEventListener('touchstart', e => {
+    e.preventDefault(); if (active !== null) return;
+    active = e.changedTouches[0].identifier; touchMap[active] = 'fan';
+    setValue(getVal(e.changedTouches[0].clientX));
+  }, { passive: false });
+  document.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches) if (t.identifier === active) setValue(getVal(t.clientX));
+  });
+  document.addEventListener('touchend', e => {
+    for (const t of e.changedTouches) if (t.identifier === active) { delete touchMap[active]; active = null; }
+  });
+  track.addEventListener('mousedown', e => {
+    setValue(getVal(e.clientX));
+    const mm = ev => setValue(getVal(ev.clientX));
+    const mu = () => { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); };
+    document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu);
+  });
+  render(0);
+})();
+
+// ── STEER JOYSTICK ─────────────────────────────────────────────────────────
+(function () {
+  const arena  = document.getElementById('steerArena');
+  const knob   = document.getElementById('steerKnob');
+  const dz     = document.getElementById('steerDeadzone');
+  const xLabel = document.getElementById('steerX');
+
+  const ARENA_SIZE  = 150;
+  const KNOB_SIZE   = 52;
+  const MAX_RADIUS  = (ARENA_SIZE - KNOB_SIZE) / 2;
+  const DEAD_RADIUS = MAX_RADIUS * 0.18;
+
+  arena.style.width = arena.style.height = ARENA_SIZE + 'px';
+  knob.style.width  = knob.style.height  = KNOB_SIZE  + 'px';
+  dz.style.width    = dz.style.height    = DEAD_RADIUS * 2 + 'px';
+
+  let activeTouch = null, animId = null, kx = 0, ky = 0;
+
+  function setKnob(x, y) {
+    const dist = Math.sqrt(x * x + y * y);
+    if (dist > MAX_RADIUS) { x = x / dist * MAX_RADIUS; y = y / dist * MAX_RADIUS; }
+    kx = x; ky = y;
+    knob.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+    const outX = Math.abs(x) < DEAD_RADIUS ? 0
+      : Math.round((x < 0 ? (x + DEAD_RADIUS) : (x - DEAD_RADIUS)) / (MAX_RADIUS - DEAD_RADIUS) * 100);
+    state.steerX = clamp(outX, -100, 100);
+    xLabel.textContent = `X: ${state.steerX >= 0 ? '+' : ''}${state.steerX}`;
+    updateTelemetry();
+  }
+
+  function getOffset(clientX, clientY) {
+    const rect = arena.getBoundingClientRect();
+    return { x: clientX - rect.left - ARENA_SIZE / 2, y: clientY - rect.top - ARENA_SIZE / 2 };
+  }
+
+  arena.addEventListener('touchstart', e => {
+    e.preventDefault(); if (activeTouch !== null) return;
+    cancelSteerSpring();
+    const t = e.changedTouches[0]; activeTouch = t.identifier; touchMap[activeTouch] = 'steer';
+    const o = getOffset(t.clientX, t.clientY); setKnob(o.x, o.y);
+  }, { passive: false });
+  document.addEventListener('touchmove', e => {
+    for (const t of e.changedTouches)
+      if (t.identifier === activeTouch) { const o = getOffset(t.clientX, t.clientY); setKnob(o.x, o.y); }
+  });
+  document.addEventListener('touchend', e => {
+    for (const t of e.changedTouches)
+      if (t.identifier === activeTouch) { delete touchMap[activeTouch]; activeTouch = null; steerKnobReturn(); }
+  });
+  arena.addEventListener('mousedown', e => {
+    cancelSteerSpring(); const o = getOffset(e.clientX, e.clientY); setKnob(o.x, o.y);
+    const mm = ev => { const oo = getOffset(ev.clientX, ev.clientY); setKnob(oo.x, oo.y); };
+    const mu = () => { steerKnobReturn(); document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); };
+    document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu);
+  });
+
+  window.steerKnobReturn = function () {
+    cancelSteerSpring();
+    function step() {
+      kx = lerp(kx, 0, 0.2); ky = lerp(ky, 0, 0.2);
+      if (Math.abs(kx) < 0.5) kx = 0; if (Math.abs(ky) < 0.5) ky = 0;
+      setKnob(kx, ky);
+      if (kx !== 0 || ky !== 0) animId = requestAnimationFrame(step);
+    }
+    animId = requestAnimationFrame(step);
+  };
+
+  function cancelSteerSpring() { if (animId) { cancelAnimationFrame(animId); animId = null; } }
+})();
+
+// ── TELEMETRY ──────────────────────────────────────────────────────────────
+function updateTelemetry() {
+  let L = 0, R = 0;
+  if (state.mode === 'tank') {
+    L = state.left; R = state.right;
+  } else {
+    L = clamp(state.throttle + state.steerX, -100, 100);
+    R = clamp(state.throttle - state.steerX, -100, 100);
+  }
+  if (state.inverted) { L = -L; R = -R; }
+
+  function setMotor(el, val) {
+    val = Math.round(val);
+    el.textContent = (val >= 0 ? '+' : '') + val;
+    el.className = 'motor-num ' + (val > 0 ? 'pos' : val < 0 ? 'neg' : 'zero');
+  }
+  setMotor(document.getElementById('outL'), L);
+  setMotor(document.getElementById('outR'), R);
+}
+
+updateTelemetry();
+</script>
+</body>
+</html>
